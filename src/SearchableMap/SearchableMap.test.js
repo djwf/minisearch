@@ -270,6 +270,26 @@ describe('SearchableMap', () => {
       const map = SearchableMap.from([['x', 1], [' x', 2]])
       expect(Array.from(map.fuzzyGet('x', 2).values())).toEqual([[1, 0], [2, 1]])
     })
+
+    it('handles a search key much longer than any term', () => {
+      // a full distance matrix for this key would need about 10GB
+      const key = 'a'.repeat(100000)
+      expect(map.fuzzyGet(key, 6)).toEqual(new Map())
+    })
+
+    it('matches long keys against long terms', () => {
+      const long = 'a'.repeat(300)
+      const map = SearchableMap.from([[long, 1], [long + 'bb', 2], ['b'.repeat(300), 3]])
+      expect(Array.from(map.fuzzyGet('a'.repeat(299) + 'b', 3).values()))
+        .toEqual([[1, 1], [2, 2]])
+    })
+
+    it('computes edit distances greater than 255', () => {
+      const map = SearchableMap.from([['abc', 1], ['b'.repeat(280), 2]])
+      const key = 'a'.repeat(300)
+      expect(map.fuzzyGet(key, 255)).toEqual(new Map())
+      expect(map.fuzzyGet(key, 299)).toEqual(new Map([['abc', [1, 299]]]))
+    })
   })
 
   describe('with generated test data', () => {
